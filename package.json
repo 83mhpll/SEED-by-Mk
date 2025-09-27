@@ -1,0 +1,63 @@
+{
+  "name": "superseed-bridge-bot",
+  "version": "1.0.0",
+  "description": "Multi-mode automation bot for Superseed network (Bridge, Swap, Trading)",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "dev": "node main.js",
+    "test": "echo \"No tests specified\" && exit 0",
+    "help": "node main.js --help",
+    "swap-only": "node main_swap_only.js",
+    "swap-arb": "node main_swap_arb.js",
+    "swap-2m": "node main_swap_2m_supr.js",
+    "switch-mode": "node switch_mode.js",
+    "configure": "node configure_bot.js",
+    "quick-start": "node quick_start.js",
+    "test-swap-only": "node test_swap_only.js",
+    "test-swap-arb": "node test_swap_arb.js",
+    "test-2m": "node test_2m_supr_swap.js",
+    "test-2-wallets": "node test_2_wallets.js",
+    "test-production": "node test_production.js",
+    "setup-test-wallets": "node setup_test_wallets.js",
+    "update-wallets": "node update_wallets.js",
+    "check-wallets": "node check_wallets.js"
+  },
+  "keywords": [
+    "superseed",
+    "bridge",
+    "swap",
+    "bot",
+    "ethereum",
+    "base",
+    "automation",
+    "crypto",
+    "trading"
+  ],
+  "author": "Superseed Bridge Bot",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.10.0",
+    "chalk": "^4.1.2",
+    "dotenv": "^16.6.1",
+    "ethers": "^6.15.0",
+    "http-proxy-agent": "^7.0.0",
+    "https-proxy-agent": "^7.0.6",
+    "node-fetch": "^3.3.2",
+    "socks-proxy-agent": "^8.0.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "."
+  },
+  "bugs": {
+    "url": "."
+  },
+  "homepage": "."
+}

@@ -1,0 +1,217 @@
+version: '3.8'
+
+services:
+  # SUPR Auto Swap Monitor
+  auto-swap-monitor:
+    build: .
+    container_name: supr-auto-swap-monitor
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - CHECK_INTERVAL=30000
+      - MIN_SWAP_AMOUNT=0.1
+      - MAX_SWAP_AMOUNT=1000000
+      - AUTO_SWAP_ENABLED=true
+      - NOTIFICATION_ENABLED=true
+    env_file:
+      - .env_auto_swap
+    volumes:
+      - ./privatekey.txt:/app/privatekey.txt:ro
+      - ./logs:/app/logs
+      - ./wallet_storage:/app/wallet_storage
+    ports:
+      - "3000:3000"
+    networks:
+      - supr-network
+    depends_on:
+      - redis
+      - postgres
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Monitoring Dashboard
+  monitoring-dashboard:
+    build: .
+    container_name: supr-monitoring-dashboard
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - DASHBOARD_PORT=3000
+    ports:
+      - "3001:3000"
+    networks:
+      - supr-network
+    depends_on:
+      - auto-swap-monitor
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # N8N Workflow Engine
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: supr-n8n
+    restart: unless-stopped
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=superseed123
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678
+      - GENERIC_TIMEZONE=Asia/Bangkok
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n_workflow.json:/home/node/.n8n/workflows/supr-auto-swap.json:ro
+    networks:
+      - supr-network
+    depends_on:
+      - postgres
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Redis for caching and session storage
+  redis:
+    image: redis:7-alpine
+    container_name: supr-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass superseed123
+    volumes:
+      - redis_data:/data
+    networks:
+      - supr-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # PostgreSQL for data persistence
+  postgres:
+    image: postgres:15-alpine
+    container_name: supr-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=superseed
+      - POSTGRES_USER=superseed
+      - POSTGRES_PASSWORD=superseed123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - supr-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superseed -d superseed"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: supr-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    networks:
+      - supr-network
+    depends_on:
+      - auto-swap-monitor
+      - monitoring-dashboard
+      - n8n
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Prometheus for monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: supr-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - supr-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: supr-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=superseed123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    ports:
+      - "3001:3000"
+    networks:
+      - supr-network
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  n8n_data:
+    driver: local
+  redis_data:
+    driver: local
+  postgres_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  supr-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

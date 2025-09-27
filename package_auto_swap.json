@@ -1,0 +1,49 @@
+{
+  "name": "superseed-auto-swap-monitor",
+  "version": "1.0.0",
+  "description": "Auto swap monitor for SUPR to USDC on Superseed network",
+  "main": "auto_swap_monitor.js",
+  "scripts": {
+    "start": "node auto_swap_monitor.js",
+    "dev": "nodemon auto_swap_monitor.js",
+    "test": "node test_auto_swap.js",
+    "monitor": "node auto_swap_monitor.js",
+    "help": "node auto_swap_monitor.js --help"
+  },
+  "keywords": [
+    "superseed",
+    "auto-swap",
+    "monitor",
+    "supr",
+    "usdc",
+    "automation",
+    "crypto",
+    "defi"
+  ],
+  "author": "Superseed Auto Swap Monitor",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.10.0",
+    "chalk": "^4.1.2",
+    "dotenv": "^16.6.1",
+    "ethers": "^6.15.0",
+    "http-proxy-agent": "^7.0.0",
+    "https-proxy-agent": "^7.0.6",
+    "node-fetch": "^3.3.2",
+    "socks-proxy-agent": "^8.0.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/superseed-auto-swap-monitor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/superseed-auto-swap-monitor/issues"
+  },
+  "homepage": "https://github.com/yourusername/superseed-auto-swap-monitor#readme"
+}

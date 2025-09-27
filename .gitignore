@@ -1,0 +1,36 @@
+# Environment files
+.env
+.env.local
+.env.production
+
+# Private keys
+privatekey.txt
+privatekey_test.txt
+
+# Proxy files
+proxy.txt
+
+# Log files
+*.log
+logs/
+
+# Node modules
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Wallet storage
+wallet_storage/
+
+# Cookies
+cookies/

@@ -1,0 +1,526 @@
+{
+  "name": "SUPR Auto Swap Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger",
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://mainnet.superseed.xyz",
+        "options": {
+          "body": {
+            "json": {
+              "jsonrpc": "2.0",
+              "method": "eth_call",
+              "params": [
+                {
+                  "to": "0x6EA1fFcbD7F5D210dB07D9E773862B0512fA219B",
+                  "data": "0x70a08231000000000000000000000000{{$json.wallet_address}}"
+                },
+                "latest"
+              ],
+              "id": 1
+            }
+          }
+        }
+      },
+      "id": "check-supr-balance",
+      "name": "Check SUPR Balance",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "balance-check",
+              "leftValue": "={{$json.result}}",
+              "rightValue": "0x0",
+              "operator": {
+                "type": "string",
+                "operation": "notEqual"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "balance-condition",
+      "name": "Balance > 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://mainnet.superseed.xyz",
+        "options": {
+          "body": {
+            "json": {
+              "jsonrpc": "2.0",
+              "method": "eth_sendRawTransaction",
+              "params": ["{{$json.rawTransaction}}"],
+              "id": 1
+            }
+          }
+        }
+      },
+      "id": "execute-swap",
+      "name": "Execute Swap",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "url": "https://discord.com/api/webhooks/YOUR_WEBHOOK_URL",
+        "options": {
+          "body": {
+            "json": {
+              "content": "🎉 SUPR Auto Swap Executed!\nWallet: {{$json.wallet_address}}\nAmount: {{$json.amount}} SUPR\nTX Hash: {{$json.txHash}}"
+            }
+          }
+        }
+      },
+      "id": "discord-notification",
+      "name": "Discord Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "url": "https://api.telegram.org/bot{{$json.bot_token}}/sendMessage",
+        "options": {
+          "body": {
+            "json": {
+              "chat_id": "{{$json.chat_id}}",
+              "text": "🎉 SUPR Auto Swap Executed!\nWallet: {{$json.wallet_address}}\nAmount: {{$json.amount}} SUPR\nTX Hash: {{$json.txHash}}",
+              "parse_mode": "HTML"
+            }
+          }
+        }
+      },
+      "id": "telegram-notification",
+      "name": "Telegram Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1120, 400]
+    },
+    {
+      "parameters": {
+        "url": "https://mainnet.superseed.xyz",
+        "options": {
+          "body": {
+            "json": {
+              "jsonrpc": "2.0",
+              "method": "eth_getBalance",
+              "params": ["{{$json.wallet_address}}", "latest"],
+              "id": 1
+            }
+          }
+        }
+      },
+      "id": "check-eth-balance",
+      "name": "Check ETH Balance",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [900, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "eth-balance-check",
+              "leftValue": "={{parseInt($json.result, 16) / Math.pow(10, 18)}}",
+              "rightValue": 0.001,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "eth-balance-condition",
+      "name": "ETH Balance >= 0.001?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1120, 500]
+    },
+    {
+      "parameters": {
+        "url": "https://api.etherscan.io/api",
+        "options": {
+          "qs": {
+            "module": "account",
+            "action": "txlist",
+            "address": "{{$json.wallet_address}}",
+            "startblock": 0,
+            "endblock": 99999999,
+            "sort": "desc",
+            "apikey": "YOUR_ETHERSCAN_API_KEY"
+          }
+        }
+      },
+      "id": "get-transaction-history",
+      "name": "Get Transaction History",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1340, 500]
+    },
+    {
+      "parameters": {
+        "url": "https://mainnet.superseed.xyz",
+        "options": {
+          "body": {
+            "json": {
+              "jsonrpc": "2.0",
+              "method": "eth_estimateGas",
+              "params": [
+                {
+                  "from": "{{$json.wallet_address}}",
+                  "to": "0x6EA1fFcbD7F5D210dB07D9E773862B0512fA219B",
+                  "data": "0xa9059cbb000000000000000000000000{{$json.recipient}}0000000000000000000000000000000000000000000000000000000000000000"
+                }
+              ],
+              "id": 1
+            }
+          }
+        }
+      },
+      "id": "estimate-gas",
+      "name": "Estimate Gas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1560, 500]
+    },
+    {
+      "parameters": {
+        "url": "https://api.coingecko.com/api/v3/simple/price",
+        "options": {
+          "qs": {
+            "ids": "ethereum",
+            "vs_currencies": "usd"
+          }
+        }
+      },
+      "id": "get-eth-price",
+      "name": "Get ETH Price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1780, 500]
+    },
+    {
+      "parameters": {
+        "url": "https://api.coingecko.com/api/v3/simple/price",
+        "options": {
+          "qs": {
+            "ids": "usd-coin",
+            "vs_currencies": "usd"
+          }
+        }
+      },
+      "id": "get-usdc-price",
+      "name": "Get USDC Price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2000, 500]
+    },
+    {
+      "parameters": {
+        "url": "https://api.coingecko.com/api/v3/simple/price",
+        "options": {
+          "qs": {
+            "ids": "superseed",
+            "vs_currencies": "usd"
+          }
+        }
+      },
+      "id": "get-supr-price",
+      "name": "Get SUPR Price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2220, 500]
+    },
+    {
+      "parameters": {
+        "url": "https://mainnet.superseed.xyz",
+        "options": {
+          "body": {
+            "json": {
+              "jsonrpc": "2.0",
+              "method": "eth_getTransactionReceipt",
+              "params": ["{{$json.txHash}}"],
+              "id": 1
+            }
+          }
+        }
+      },
+      "id": "check-transaction-status",
+      "name": "Check Transaction Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "tx-status-check",
+              "leftValue": "={{$json.result.status}}",
+              "rightValue": "0x1",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "transaction-success",
+      "name": "Transaction Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1560, 200]
+    },
+    {
+      "parameters": {
+        "url": "https://discord.com/api/webhooks/YOUR_WEBHOOK_URL",
+        "options": {
+          "body": {
+            "json": {
+              "content": "❌ SUPR Auto Swap Failed!\nWallet: {{$json.wallet_address}}\nError: Transaction failed or reverted"
+            }
+          }
+        }
+      },
+      "id": "error-notification",
+      "name": "Error Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1780, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.telegram.org/bot{{$json.bot_token}}/sendMessage",
+        "options": {
+          "body": {
+            "json": {
+              "chat_id": "{{$json.chat_id}}",
+              "text": "❌ SUPR Auto Swap Failed!\nWallet: {{$json.wallet_address}}\nError: Transaction failed or reverted",
+              "parse_mode": "HTML"
+            }
+          }
+        }
+      },
+      "id": "telegram-error-notification",
+      "name": "Telegram Error Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1780, 500]
+    }
+  ],
+  "connections": {
+    "Cron Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check SUPR Balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check SUPR Balance": {
+      "main": [
+        [
+          {
+            "node": "Balance > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Balance > 0?": {
+      "main": [
+        [
+          {
+            "node": "Execute Swap",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check ETH Balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Swap": {
+      "main": [
+        [
+          {
+            "node": "Check Transaction Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Transaction Status": {
+      "main": [
+        [
+          {
+            "node": "Transaction Success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transaction Success?": {
+      "main": [
+        [
+          {
+            "node": "Discord Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram Error Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check ETH Balance": {
+      "main": [
+        [
+          {
+            "node": "ETH Balance >= 0.001?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ETH Balance >= 0.001?": {
+      "main": [
+        [
+          {
+            "node": "Get Transaction History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Transaction History": {
+      "main": [
+        [
+          {
+            "node": "Estimate Gas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estimate Gas": {
+      "main": [
+        [
+          {
+            "node": "Get ETH Price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ETH Price": {
+      "main": [
+        [
+          {
+            "node": "Get USDC Price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get USDC Price": {
+      "main": [
+        [
+          {
+            "node": "Get SUPR Price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2024-01-01T00:00:00.000Z",
+  "versionId": "1"
+}
