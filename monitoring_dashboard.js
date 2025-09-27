@@ -489,12 +489,11 @@ class MonitoringDashboard {
             
             wallets.forEach(wallet => {
                 const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${wallet.address}</td>
-                    <td>${wallet.balance || 0} SUPR</td>
-                    <td>${wallet.status || 'Unknown'}</td>
-                    <td>${wallet.lastCheck || '-'}</td>
-                `;
+                row.innerHTML = 
+                    '<td>' + wallet.address + '</td>' +
+                    '<td>' + (wallet.balance || 0) + ' SUPR</td>' +
+                    '<td>' + (wallet.status || 'Unknown') + '</td>' +
+                    '<td>' + (wallet.lastCheck || '-') + '</td>';
                 tbody.appendChild(row);
             });
         }
@@ -510,12 +509,11 @@ class MonitoringDashboard {
             
             swaps.forEach(swap => {
                 const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${swap.wallet}</td>
-                    <td>${swap.amount || 0} SUPR</td>
-                    <td>${swap.status || 'Unknown'}</td>
-                    <td>${swap.time || '-'}</td>
-                `;
+                row.innerHTML = 
+                    '<td>' + swap.wallet + '</td>' +
+                    '<td>' + (swap.amount || 0) + ' SUPR</td>' +
+                    '<td>' + (swap.status || 'Unknown') + '</td>' +
+                    '<td>' + (swap.time || '-') + '</td>';
                 tbody.appendChild(row);
             });
         }
