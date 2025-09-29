@@ -4,12 +4,7 @@ const { ethers } = require('ethers');
 const { createProvider, getGasPrice, getBalance, simulateTransaction } = require('./configs/chain');
 const SwapManager = require('./utils/SwapManager');
 const { DirectSwapManager } = require('./utils/DirectSwapManager');
-const LoginManager = require('./utils/LoginManager');
-const ProxyManager = require('./utils/ProxyManager');
-const { RealisticTiming } = require('./utils/RealisticTiming');
-const TaskRandomizer = require('./utils/TaskRandomizer');
-const { WalletProvider } = require('./utils/WalletProvider');
-const WalletStorage = require('./utils/WalletStorage');
+// Removed unused imports
 const { CHAINS } = require('./configs/chain');
 const { PriceFetcher } = require('./utils/PriceFetcher');
 
@@ -20,12 +15,7 @@ class SwapOnlyBot {
     constructor() {
         this.swapManager = null;
         this.directSwapManager = null;
-        this.loginManager = null;
-        this.proxyManager = null;
-        this.walletProvider = null;
-        this.walletStorage = null;
-        this.timing = null;
-        this.randomizer = null;
+        // Removed unused managers
         this.priceFetcher = null;
         this.isRunning = false;
         this.currentLoop = 0;
@@ -59,6 +49,16 @@ class SwapOnlyBot {
         // Gas settings
         this.gasBuffer = parseFloat(process.env.SEED_BUFFER) || 0.0001;
         
+            // Slippage Protection Settings - Ultra Ultra Low Risk
+            this.slippageTolerance = parseFloat(process.env.SLIPPAGE_TOLERANCE) || 0.05;
+            this.minOutputAmount = parseFloat(process.env.MIN_OUTPUT_AMOUNT) || 0;
+            this.slippageProtection = process.env.SLIPPAGE_PROTECTION === 'true';
+            
+            // Price Impact Protection Settings
+            this.priceImpactThreshold = parseFloat(process.env.PRICE_IMPACT_THRESHOLD) || 0.2;
+            this.maxPriceImpact = parseFloat(process.env.MAX_PRICE_IMPACT) || 0.1;
+            this.priceImpactProtection = process.env.PRICE_IMPACT_PROTECTION === 'true';
+        
         // Statistics
         this.stats = {
             totalWallets: 0,
@@ -76,11 +76,7 @@ class SwapOnlyBot {
             console.log('🚀 Initializing Swap Only Bot...');
             
             // Initialize components
-            this.proxyManager = new ProxyManager();
-            this.walletProvider = new WalletProvider();
-            this.walletStorage = new WalletStorage();
-            this.timing = new RealisticTiming();
-            this.randomizer = new TaskRandomizer();
+            // Removed unused managers
             
             // Initialize swap manager
             this.swapManager = new SwapManager();
@@ -91,7 +87,7 @@ class SwapOnlyBot {
             await this.directSwapManager.initialize();
             
             // Initialize login manager
-            this.loginManager = new LoginManager();
+            // Removed login manager
             
             // Initialize price fetcher
             this.priceFetcher = new PriceFetcher();
@@ -275,10 +271,26 @@ class SwapOnlyBot {
                 console.log(`⛽ Gas Limit: ${gasLimit}`);
             }
             
-            // Perform swap using direct method
+            // Prepare swap options with protection
+            let swapOptions = {};
+            
+            if (this.slippageProtection) {
+                console.log(`🛡️ Slippage Protection: ${this.slippageTolerance}% tolerance (Ultra Ultra Low Risk)`);
+                swapOptions.slippageTolerance = this.slippageTolerance;
+                swapOptions.minOutputAmount = this.minOutputAmount;
+            }
+            
+            if (this.priceImpactProtection) {
+                console.log(`⚠️ Price Impact Protection: Max ${this.maxPriceImpact}% (Ultra Ultra Low Risk)`);
+                swapOptions.maxPriceImpact = this.maxPriceImpact;
+                swapOptions.priceImpactThreshold = this.priceImpactThreshold;
+            }
+            
+            // Perform swap using direct method with protection
             const swapResult = await this.directSwapManager.swapSUPRToUSDC(
                 wallet.privateKey,
-                swapAmount
+                swapAmount,
+                swapOptions
             );
             
             if (swapResult.success) {
